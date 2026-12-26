@@ -9,59 +9,35 @@ import androidx.lifecycle.viewModelScope
 import com.test.stockmarketapp.domain.repository.StockRepository
 import com.test.stockmarketapp.util.Resource
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
 class CompanyInfoViewModel @Inject constructor(
-    private val savedStateHandle: SavedStateHandle,
+    savedStateHandle: SavedStateHandle,
     private val repository: StockRepository
-): ViewModel() {
-
+) : ViewModel() {
     var state by mutableStateOf(CompanyInfoState())
+        private set
+    private val symbol = checkNotNull(savedStateHandle.get<String>("symbol"))
 
     init {
-        viewModelScope.launch {
-            val symbol = savedStateHandle.get<String>("symbol") ?: return@launch
-            state = state.copy(isLoading = true)
-            val companyInfoResult = async {repository.getCompanyInfo(symbol)}
-            val intradayInfoResult = async{repository.getIntradayInfo(symbol)}
-            when(val result = companyInfoResult.await()) {
-                is Resource.Success -> {
-                    state = state.copy(
-                        company = result.data,
-                        isLoading = false,
-                        error = null
-                    )
-                }
-                is Resource.Error -> {
-                    state = state.copy(
-                        isLoading = false,
-                        error = result.message,
-                        company = null
-                    )
-                }
-                else -> Unit
-            }
+        load()
+    }
 
-            when(val result = intradayInfoResult.await()) {
-                is Resource.Success -> {
-                    state = state.copy(
-                        stockInfos = result.data ?: emptyList(),
-                        isLoading = false,
-                        error = null
-                    )
-                }
-                is Resource.Error -> {
-                    state = state.copy(
-                        isLoading = false,
-                        error = result.message,
-                        company = null
-                    )
-                }
-                else -> Unit
-            }
+    fun load() {
+        viewModelScope.launch {
+            state = state.copy(isLoading = true, error = null, company = repository.getCompany(symbol))
+            val result = repository.getDailyPrices(symbol)
+            state = state.copy(
+                prices = result.data.orEmpty(),
+                error = (result as? Resource.Error)?.message,
+                isLoading = false
+            )
         }
+    }
+
+    fun show(range: Range) {
+        state = state.copy(range = range)
     }
 }

@@ -2,10 +2,10 @@ package com.test.stockmarketapp.di
 
 import com.test.stockmarketapp.data.csv.CSVParser
 import com.test.stockmarketapp.data.csv.CompanyListingsParser
-import com.test.stockmarketapp.data.csv.IntraDayInfoParser
+import com.test.stockmarketapp.data.csv.DailyPriceParser
 import com.test.stockmarketapp.data.repository.StockRepositoryImpl
 import com.test.stockmarketapp.domain.model.CompanyListing
-import com.test.stockmarketapp.domain.model.IntradayInfo
+import com.test.stockmarketapp.domain.model.DailyPrice
 import com.test.stockmarketapp.domain.repository.StockRepository
 import dagger.Binds
 import dagger.Module
@@ -25,9 +25,9 @@ abstract class RepositoryModule {
 
     @Binds
     @Singleton
-    abstract fun bindIntradayInoParser(
-        intraDayInfoParser: IntraDayInfoParser
-    ): CSVParser<IntradayInfo>
+    abstract fun bindDailyPriceParser(
+        dailyPriceParser: DailyPriceParser
+    ): CSVParser<DailyPrice>
 
     @Binds
     @Singleton

@@ -1,55 +1,48 @@
 package com.test.stockmarketapp.presentation.company_listings
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.test.stockmarketapp.domain.model.CompanyListing
+import com.test.stockmarketapp.ui.theme.Muted
 
 @Composable
-fun CompanyItem(
-    company: CompanyListing,
-    modifier: Modifier = Modifier
-) {
+fun CompanyItem(company: CompanyListing, onClick: () -> Unit) {
     Row(
-        modifier = modifier,
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(MaterialTheme.colors.surface)
+            .clickable(onClick = onClick)
+            .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(
-            modifier = Modifier.weight(1f)
+        Box(
+            Modifier
+                .size(width = 68.dp, height = 44.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colors.primary.copy(alpha = 0.16f)),
+            Alignment.Center
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = company.name,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 16.sp,
-                    color = MaterialTheme.colors.onBackground,
-                    overflow = TextOverflow.Ellipsis,
-                    maxLines = 1,
-                    modifier = Modifier.weight(1f)
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    text = company.exchange,
-                    fontWeight = FontWeight.Light,
-                    color = MaterialTheme.colors.onBackground
-                )
-            }
-            Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "(${company.symbol})",
-                fontStyle = FontStyle.Italic,
-                color = MaterialTheme.colors.onBackground
+                company.symbol, color = MaterialTheme.colors.primary, fontSize = 13.sp,
+                fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis
             )
+        }
+        Column(Modifier.padding(start = 14.dp)) {
+            Text(company.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(company.exchange, color = Muted, fontSize = 13.sp)
         }
     }
 }

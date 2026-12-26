@@ -1,22 +1,25 @@
 package com.test.stockmarketapp.presentation.company_listings
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.Divider
-import androidx.compose.material.OutlinedTextField
-import androidx.compose.material.Text
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.google.accompanist.swiperefresh.SwipeRefresh
 import com.google.accompanist.swiperefresh.rememberSwipeRefreshState
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
+import com.test.stockmarketapp.presentation.Message
 import com.test.stockmarketapp.presentation.destinations.CompanyInfoScreenDestination
 
 @Composable
@@ -25,56 +28,47 @@ fun CompanyListingsScreen(
     navigator: DestinationsNavigator,
     viewModel: CompanyListingsViewModel = hiltViewModel()
 ) {
-    val swipeRefreshState = rememberSwipeRefreshState(
-        isRefreshing = viewModel.state.isRefreshing
-    )
     val state = viewModel.state
-    Column(
-        modifier = Modifier.fillMaxSize()
-    ) {
-        OutlinedTextField(
-            value = state.searchQuery,
-            onValueChange = {
-                viewModel.onEvent(
-                    CompanyListingsEvent.OnSearchQueryChange(it)
-                )
-            },
-            modifier = Modifier
-                .padding(16.dp)
-                .fillMaxWidth(),
-            placeholder = {
-                Text(text = "Search...")
-            },
-            maxLines = 1,
-            singleLine = true
+    val search = { text: String -> viewModel.onEvent(CompanyListingsEvent.OnSearchQueryChange(text)) }
+    val refresh = { viewModel.onEvent(CompanyListingsEvent.Refresh) }
+    Column(Modifier.fillMaxSize()) {
+        Text(
+            "Stocks", fontSize = 30.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(start = 20.dp, top = 20.dp)
         )
-        SwipeRefresh(
-            state = swipeRefreshState,
-            onRefresh = {
-                viewModel.onEvent(CompanyListingsEvent.Refresh)
-            }
-        ) {
+        TextField(
+            value = state.searchQuery,
+            onValueChange = search,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(20.dp, 14.dp),
+            placeholder = { Text("Company or symbol") },
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+            trailingIcon = {
+                if (state.searchQuery.isNotEmpty()) {
+                    IconButton(onClick = { search("") }) { Icon(Icons.Default.Close, contentDescription = "Clear") }
+                }
+            },
+            singleLine = true,
+            shape = RoundedCornerShape(18.dp),
+            colors = TextFieldDefaults.textFieldColors(
+                backgroundColor = MaterialTheme.colors.surface,
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent
+            )
+        )
+        if (state.companies.isEmpty() && !state.isLoading) {
+            Message(state.error ?: "No company matches your search.", onRetry = refresh.takeIf { state.error != null })
+            return@Column
+        }
+        SwipeRefresh(rememberSwipeRefreshState(state.isLoading), onRefresh = refresh) {
             LazyColumn(
-                modifier = Modifier.fillMaxSize()
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(20.dp, 0.dp, 20.dp, 20.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                items(state.companies.size) { i ->
-                    val company = state.companies[i]
-                    CompanyItem(
-                        company = company,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                navigator.navigate(
-                                    CompanyInfoScreenDestination(company.symbol)
-                                )
-                            }
-                            .padding(16.dp)
-                    )
-                    if(i < state.companies.size) {
-                        Divider(modifier = Modifier.padding(
-                            horizontal = 16.dp
-                        ))
-                    }
+                items(state.companies) { company ->
+                    CompanyItem(company) { navigator.navigate(CompanyInfoScreenDestination(company.symbol)) }
                 }
             }
         }

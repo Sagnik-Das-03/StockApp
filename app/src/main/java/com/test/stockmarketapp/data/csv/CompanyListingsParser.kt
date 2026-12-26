@@ -23,7 +23,7 @@ class CompanyListingsParser @Inject constructor(): CSVParser<CompanyListing> {
                     val name = line.getOrNull(1)
                     val exchange = line.getOrNull(2)
                     CompanyListing(
-                        name = name ?: return@mapNotNull null,
+                        name = name?.takeIf { it.isNotBlank() } ?: return@mapNotNull null,
                         symbol = symbol ?: return@mapNotNull null,
                         exchange = exchange ?: return@mapNotNull null
                     )

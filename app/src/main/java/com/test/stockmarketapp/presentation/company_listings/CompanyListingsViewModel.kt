@@ -14,56 +14,38 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
-class CompanyListingsViewModel @Inject constructor(
-    private val repository: StockRepository
-): ViewModel() {
-
+class CompanyListingsViewModel @Inject constructor(private val repository: StockRepository) : ViewModel() {
     var state by mutableStateOf(CompanyListingsState())
-
-    private var searchJob: Job? = null
+        private set
+    private var job: Job? = null
 
     init {
-        getCompanyListings()
+        load()
     }
 
     fun onEvent(event: CompanyListingsEvent) {
-        when(event) {
-            is CompanyListingsEvent.Refresh -> {
-                getCompanyListings(fetchFromRemote = true)
-            }
+        when (event) {
+            is CompanyListingsEvent.Refresh -> load(fetchFromRemote = true)
             is CompanyListingsEvent.OnSearchQueryChange -> {
                 state = state.copy(searchQuery = event.query)
-                searchJob?.cancel()
-                searchJob = viewModelScope.launch {
-                    delay(500L)
-                    getCompanyListings()
-                }
+                load(wait = 300L)
             }
         }
     }
 
-    private fun getCompanyListings(
-        query: String = state.searchQuery.lowercase(),
-        fetchFromRemote: Boolean = false
-    ) {
-        viewModelScope.launch {
-            repository
-                .getCompanyListings(fetchFromRemote, query)
-                .collect { result ->
-                    when(result) {
-                        is Resource.Success -> {
-                            result.data?.let { listings ->
-                                state = state.copy(
-                                    companies = listings
-                                )
-                            }
-                        }
-                        is Resource.Error -> Unit
-                        is Resource.Loading -> {
-                            state = state.copy(isLoading = result.isLoading)
-                        }
-                    }
+    // Only the latest search or refresh may change the list
+    private fun load(fetchFromRemote: Boolean = false, wait: Long = 0L) {
+        job?.cancel()
+        job = viewModelScope.launch {
+            delay(wait)
+            state = state.copy(error = null)
+            repository.getCompanyListings(fetchFromRemote, state.searchQuery.trim()).collect { result ->
+                state = when (result) {
+                    is Resource.Success -> state.copy(companies = result.data.orEmpty())
+                    is Resource.Error -> state.copy(error = result.message)
+                    is Resource.Loading -> state.copy(isLoading = result.isLoading)
                 }
+            }
         }
     }
 }

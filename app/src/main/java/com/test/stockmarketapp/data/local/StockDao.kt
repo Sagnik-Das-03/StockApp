@@ -22,7 +22,11 @@ interface StockDao {
             FROM companylistingentity
             WHERE LOWER(name) LIKE '%' || LOWER(:query) || '%' OR
                 UPPER(:query) == symbol
+            ORDER BY UPPER(:query) == symbol DESC, name
         """
     )
     suspend fun searchCompanyListing(query: String): List<CompanyListingEntity>
+
+    @Query("SELECT * FROM companylistingentity WHERE symbol = :symbol LIMIT 1")
+    suspend fun getCompany(symbol: String): CompanyListingEntity?
 }
